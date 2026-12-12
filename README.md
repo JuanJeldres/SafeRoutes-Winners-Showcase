@@ -23,7 +23,13 @@
 Este repositorio contiene únicamente la capa de presentación (`index.html`, `app.js`, `style.css` y recursos visuales de interfaz). La lógica serverless del backend (procesamiento de reportes y riesgo, consulta de hitos y clima, asignación de brigadas, autenticación, mensajería y programación de eventos) se mantiene resguardada fuera del repositorio público por seguridad y buenas prácticas.
 
 ---
+## Video de Presentación
 
+Revisa la demostración del panel en funcionamiento (acelerada a 1.5x):
+
+[Ver demo en video (`assets/video_demo_rapido.mp4`)](assets/video_demo_rapido.mp4)
+
+---
 ## Cómo Probar la Demo Localmente
 
 1. Clona este repositorio:
