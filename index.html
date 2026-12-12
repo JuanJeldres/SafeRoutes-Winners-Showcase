@@ -1,0 +1,1447 @@
+﻿<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SafeRoutes - Centro de Operaciones</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Leaflet CSS -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
+    />
+    <!-- Fallback: MapLibre GL JS CSS -->
+    <link
+      href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- PANTALLA DE LOGIN -->
+    <div class="container" id="login-screen">
+      <div class="login-box">
+        <div class="login-logo">
+          <img
+            src="assets/logo-saferoutes.jpg"
+            alt="Logo SafeRoutes"
+            style="max-width: 100%; max-height: 100%; object-fit: contain"
+          />
+        </div>
+        <h1>SafeRoutes</h1>
+        <p>Portal de Monitoreo para Operadores y Guardaparques (Modo Demo)</p>
+
+        <div class="form-group">
+          <label for="email">Correo institucional</label>
+          <input
+            type="email"
+            id="email"
+            placeholder="operador@saferoutes.cl"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Contraseña</label>
+          <input
+            type="password"
+            id="password"
+            placeholder="••••••••"
+            required
+          />
+        </div>
+
+        <button
+          class="btn btn-full"
+          onclick="iniciarSesion()"
+          style="margin-top: 8px"
+        >
+          Ingresar al Centro de Control
+        </button>
+      </div>
+    </div>
+
+    <!-- PANTALLA DEL DASHBOARD -->
+    <div id="dashboard">
+      <header>
+        <div class="brand">
+          <div class="brand-icon">
+            <img
+              src="assets/logo-saferoutes.jpg"
+              alt="Logo SafeRoutes"
+              style="width: 100%; height: 100%; object-fit: cover"
+            />
+          </div>
+          <h2>
+            SafeRoutes <span class="subtitle">Centro de Operaciones</span>
+          </h2>
+        </div>
+
+        <div class="user-nav">
+          <button
+            type="button"
+            id="btn-toggle-ccp"
+            class="btn-ccp-nav"
+            onclick="toggleDockTelefono()"
+            title="Mostrar u ocultar Central Telefónica"
+          >
+            <span>📞 Teléfono SOS</span>
+            <span id="ccp-agent-status" class="ccp-status-badge offline"
+              >Demo</span
+            >
+          </button>
+
+          <div class="user-pill">
+            <span>👤</span>
+            <span id="operador-correo-label">demo.operador@saferoutes.cl</span>
+          </div>
+          <a href="#" class="btn-logout" onclick="cerrarSesion()"
+            >Cerrar sesión</a
+          >
+        </div>
+      </header>
+
+      <div class="dashboard-content">
+        <!-- PANEL IZQUIERDO: MAPA -->
+        <div class="map-panel">
+          <div class="map-header">
+            <div class="map-title">
+              <span>📍 Monitoreo Geoespacial</span>
+            </div>
+
+            <div class="map-legend">
+              <span class="legend-item"
+                ><span class="legend-dot" style="background: #e11d48"></span
+                >Crítico</span
+              >
+              <span class="legend-item"
+                ><span class="legend-dot" style="background: #eab308"></span
+                >Moderado</span
+              >
+              <span class="legend-item"
+                ><span class="legend-dot" style="background: #10b981"></span
+                >Bajo / Informativo</span
+              >
+            </div>
+
+            <button
+              type="button"
+              id="btn-toggle-hitos-mapa"
+              class="btn-hitos-toggle"
+              onclick="toggleHitosEnMapa()"
+              title="Mostrar u ocultar hitos del parque en el mapa"
+            >
+              🏔️ Hitos Parque
+            </button>
+
+            <div class="live-indicator">
+              <span class="pulse-dot"></span>
+              <span id="modo-estado-label">Demo Local</span>
+            </div>
+          </div>
+          <div id="map"></div>
+        </div>
+
+        <!-- PANEL DERECHO: PESTAÑAS A ALTURA COMPLETA -->
+        <div class="alerts-panel">
+          <div class="panel-card tabs-panel-card">
+            <div class="panel-tabs" role="tablist">
+              <button
+                type="button"
+                id="btn-tab-reportes"
+                class="tab-btn active"
+                onclick="cambiarPestanaPanel('reportes')"
+              >
+                ⚡ Reportes <span id="tab-reportes-count">(0)</span>
+              </button>
+              <button
+                type="button"
+                id="btn-tab-clima"
+                class="tab-btn"
+                onclick="cambiarPestanaPanel('clima')"
+              >
+                🌤️ Clima
+              </button>
+              <button
+                type="button"
+                id="btn-tab-manual"
+                class="tab-btn"
+                onclick="cambiarPestanaPanel('manual')"
+              >
+                🚨 Manual
+              </button>
+            </div>
+
+            <!-- PESTAÑA 1: Reportes -->
+            <div id="tab-reportes" class="tab-content active">
+              <div class="reports-header">
+                <h3>Reportes Activos</h3>
+                <button
+                  class="btn-refresh"
+                  onclick="cargarIncidentesMapaConAuth(false)"
+                >
+                  🔄 Actualizar
+                </button>
+              </div>
+              <p class="reports-subtitle">
+                Monitoreo de incidentes, severidad, clima y despacho de
+                brigadas.
+              </p>
+
+              <div id="lista-reportes">
+                <p style="color: var(--text-muted); font-size: 13px">
+                  Cargando incidentes...
+                </p>
+              </div>
+            </div>
+
+            <!-- PESTAÑA 2: Clima en Zonas Registradas -->
+            <div id="tab-clima" class="tab-content">
+              <div class="reports-header">
+                <h3>Clima en Zonas del Parque</h3>
+                <button
+                  type="button"
+                  class="btn-refresh"
+                  onclick="cargarClimaTodasLasZonas(true)"
+                >
+                  🔄 Actualizar
+                </button>
+              </div>
+              <p class="reports-subtitle">
+                Condiciones meteorológicas por hito registrado en el catálogo.
+              </p>
+
+              <div class="weather-filter-bar">
+                <select
+                  id="filtro-sendero-clima"
+                  onchange="filtrarTarjetasClima()"
+                >
+                  <option value="TODOS">Todos los senderos registrados</option>
+                  <option value="TDP-BASE-TORRES">Sendero Base Torres</option>
+                  <option value="TDP-CIRCUITO-O-PASO">Circuito O / Paso</option>
+                </select>
+              </div>
+
+              <div id="lista-clima-zonas">
+                <p style="color: var(--text-muted); font-size: 13px">
+                  ⏳ Esperando catálogo de hitos...
+                </p>
+              </div>
+            </div>
+
+            <!-- PESTAÑA 3: Registro Manual de Emergencia -->
+            <div id="tab-manual" class="tab-content">
+              <div class="manual-form-body">
+                <p class="manual-subtitle">
+                  Registra un incidente reportado por radio o patrulla en campo.
+                </p>
+
+                <label class="field-label" for="manual-hito"
+                  >Hito / Ubicación Oficial:</label
+                >
+                <select id="manual-hito" disabled>
+                  <option value="" disabled selected>
+                    ⏳ Cargando hitos...
+                  </option>
+                </select>
+
+                <label class="field-label" for="manual-desc"
+                  >Descripción del incidente:</label
+                >
+                <textarea
+                  id="manual-desc"
+                  placeholder="Detalle breve de la situación..."
+                  rows="3"
+                ></textarea>
+
+                <label class="field-label" for="manual-risk"
+                  >Nivel de Riesgo (Risk Score):</label
+                >
+                <select id="manual-risk">
+                  <option value="CRITICO - ALERTA ROJA">
+                    🔴 CRÍTICO - ALERTA ROJA
+                  </option>
+                  <option value="MODERADO - PRECAUCIÓN">
+                    🟡 MODERADO - PRECAUCIÓN
+                  </option>
+                </select>
+
+                <button
+                  class="btn btn-danger btn-full"
+                  onclick="registrarEmergenciaManual()"
+                >
+                  + Generar Alerta de Emergencia
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCK FLOTANTE PLEGABLE: CENTRAL DE LLAMADAS SOS -->
+      <div id="ccp-floating-dock" class="ccp-floating-dock minimized">
+        <div class="ccp-dock-header">
+          <div class="ccp-dock-title">
+            <span>📞 Central de Llamadas SOS</span>
+          </div>
+          <button
+            type="button"
+            class="btn-dock-minimize"
+            onclick="minimizarDockTelefono()"
+            title="Minimizar teléfono"
+          >
+            —
+          </button>
+        </div>
+
+        <div id="ccp-caller-banner" class="ccp-caller-banner"></div>
+        <div id="ccp-container">
+          <div
+            id="ccp-demo-panel"
+            style="padding: 16px; font-size: 13px; color: var(--text-muted); line-height: 1.5"
+          >
+            <p style="margin-bottom: 10px; color: var(--text-main); font-weight: 600">
+              Modo Demo Activo
+            </p>
+            <p style="margin-bottom: 14px">
+              En producción este panel embebe la consola de voz/llamadas para
+              vincular el número entrante con el excursionista y su ubicación.
+            </p>
+            <button
+              type="button"
+              class="btn btn-full"
+              onclick="simularLlamadaDemo()"
+            >
+              📲 Simular Llamada SOS (+56 9 5555 0101)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SDK de Cognito (usado cuando DEMO_MODE = false) -->
+    <script src="https://unpkg.com/amazon-cognito-identity-js@6.3.7/dist/amazon-cognito-identity.min.js"></script>
+
+    <!-- SDK de Amazon Connect Streams (usado cuando DEMO_MODE = false) -->
+    <script src="https://cdn.jsdelivr.net/npm/amazon-connect-streams@2.15.0/release/connect-streams-min.js"></script>
+
+    <!-- SDK de Leaflet y MapLibre GL JS -->
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      crossorigin=""
+    ></script>
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+    <!-- Lógica de aplicación -->
+    <script src="app.js"></script>
+
+    <script>
+      const CONNECT_CCP_URL = "https://tu-instancia.my.connect.aws/ccp-v2/";
+      const CONNECT_REGION = "us-west-2";
+      const MAP_API_ENDPOINT = `${AWS_CONFIG.ApiBaseUrl}/map`;
+
+      let map = null;
+      let markersLayer = null;
+      let pollingInterval = null;
+      let ultimaFirmaIncidentes = "";
+      let incidentesCache = [];
+      let ccpInicializado = false;
+
+      let maplibreMap = null;
+      let maplibreMarkers = [];
+      let usandoMapLibre = false;
+      let fallosTilesLeaflet = 0;
+
+      let climaZonasCache = {};
+      let mostrandoHitosEnMapa = false;
+      let hitosLayerLeaflet = null;
+      let hitosMarkersMapLibre = [];
+
+      function abrirDockTelefono() {
+        const dock = document.getElementById("ccp-floating-dock");
+        if (dock) dock.classList.remove("minimized");
+      }
+
+      function minimizarDockTelefono() {
+        const dock = document.getElementById("ccp-floating-dock");
+        if (dock) dock.classList.add("minimized");
+      }
+
+      function toggleDockTelefono() {
+        const dock = document.getElementById("ccp-floating-dock");
+        if (dock) dock.classList.toggle("minimized");
+      }
+
+      function simularLlamadaDemo() {
+        vincularLlamadaConMapa("+56 9 5555 0101");
+      }
+
+      function cambiarPestanaPanel(nombrePestana) {
+        const pestanas = ["reportes", "clima", "manual"];
+
+        pestanas.forEach((p) => {
+          const btn = document.getElementById(`btn-tab-${p}`);
+          const content = document.getElementById(`tab-${p}`);
+          const activo = p === nombrePestana;
+
+          if (btn) btn.classList.toggle("active", activo);
+          if (content) content.classList.toggle("active", activo);
+        });
+
+        if (
+          nombrePestana === "clima" &&
+          Object.keys(climaZonasCache).length === 0 &&
+          Array.isArray(window.catalogoHitosCache) &&
+          window.catalogoHitosCache.length > 0
+        ) {
+          cargarClimaTodasLasZonas(false);
+        }
+      }
+
+      window.cargarAlertas = function () {
+        cargarIncidentesMapaConAuth(false);
+        cambiarPestanaPanel("reportes");
+      };
+
+      function esRegistroCheckIn(inc) {
+        const texto = `${inc.MensajeOriginal || ""} ${inc.MensajeNormalizado || ""} ${inc.Mensaje || ""}`.toUpperCase();
+        return (
+          inc.TipoEvento === "CHECK_IN" ||
+          inc.Hito === "CHECK-IN" ||
+          (inc.RiskScore && inc.RiskScore.toUpperCase().includes("CHECKIN")) ||
+          texto.startsWith("REGISTRO ") ||
+          texto.startsWith("CHECKIN ") ||
+          texto.startsWith("CHECK-IN ")
+        );
+      }
+
+      function esNotificacionInformativa(inc) {
+        const texto = `${inc.MensajeOriginal || ""} ${inc.MensajeNormalizado || ""} ${inc.Mensaje || ""}`.toUpperCase();
+        const tieneSos =
+          /\b(SOS|AUXILIO|SOCORRO|AYUDA|EMERGENCIA|RESCATE|ACCIDENTE|HERIDO|PERDID[OA]|EXTRAVIAD[OA])\b/.test(
+            texto,
+          );
+        if (tieneSos) return false;
+        return (
+          inc.TipoEvento === "NOTIFICACION_RUTA" ||
+          inc.Estado === "NOTIFICACION" ||
+          texto.startsWith("AVISO") ||
+          texto.includes("SIN NOVEDAD") ||
+          texto.includes("LLUVIA") ||
+          (texto.includes("ARBOL") && texto.includes("CAIDO"))
+        );
+      }
+
+      function construirPopupHtml(
+        inc,
+        severidad,
+        tituloUbicacion,
+        idUnico,
+        estadoVisual,
+        riesgoVisual,
+      ) {
+        return `
+          <div style="font-family: 'Inter', sans-serif; font-size: 13px; line-height: 1.5; min-width: 185px;">
+            <strong style="color: ${severidad.color}; font-size: 14px;">
+              ${severidad.icono} ${tituloUbicacion}
+            </strong><br>
+            <b>Estado:</b> ${estadoVisual || inc.Estado}<br>
+            <b>Riesgo:</b> ${riesgoVisual || inc.RiskScore || "INFORMATIVO"}
+            ${inc.Elevacion ? `<br><b>Elevación:</b> ${inc.Elevacion} m` : ""}
+            <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #e2e8f0;">
+              <button
+                type="button"
+                onclick="irAReporteDesdeMapa('${idUnico}')"
+                style="width: 100%; background: #0f172a; color: #ffffff; border: none; border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;"
+              >
+                📋 Ver en Reportes
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderizarCacheEnMapLibre() {
+        if (!maplibreMap) return;
+        maplibreMap.resize();
+
+        if (Array.isArray(incidentesCache) && incidentesCache.length > 0) {
+          limpiarMarcadoresMapa();
+          incidentesCache.forEach((inc, index) => {
+            if (esRegistroCheckIn(inc)) return;
+
+            const esNotif = esNotificacionInformativa(inc);
+            const severidad = obtenerEstiloSeveridad(inc);
+            const lat = inc.lat || -50.95;
+            const lng = inc.lng || -73.05;
+            const idUnico = inc.Timestamp || `inc-${index}`;
+            const tituloUbicacion = `${inc.Hito || "Desconocido"}${inc.HitoNombre ? ` — ${inc.HitoNombre}` : ""}`;
+            const estadoVisual = esNotif
+              ? "NOTIFICACIÓN"
+              : inc.Estado || "EN_RUTA";
+            const riesgoVisual = esNotif
+              ? "BAJO - INFORMATIVO"
+              : inc.RiskScore || "INFORMATIVO";
+
+            const popupHtml = construirPopupHtml(
+              inc,
+              severidad,
+              tituloUbicacion,
+              idUnico,
+              estadoVisual,
+              riesgoVisual,
+            );
+
+            agregarMarcadorEnMapa({
+              lat,
+              lng,
+              color: severidad.color,
+              popupHtml,
+            });
+          });
+        }
+
+        if (mostrandoHitosEnMapa) {
+          dibujarHitosEnMapa();
+        }
+      }
+
+      function activarFallbackMapLibre(motivo = "fallback") {
+        if (usandoMapLibre) {
+          renderizarCacheEnMapLibre();
+          return;
+        }
+
+        usandoMapLibre = true;
+        console.warn(`Activando fallback silencioso a MapLibre (${motivo}).`);
+
+        if (typeof maplibregl === "undefined") return;
+
+        if (map) {
+          try {
+            map.remove();
+          } catch (_) {}
+          map = null;
+          markersLayer = null;
+          hitosLayerLeaflet = null;
+        }
+
+        const mapContainer = document.getElementById("map");
+        if (!mapContainer) return;
+        mapContainer.innerHTML = "";
+
+        maplibreMap = new maplibregl.Map({
+          container: "map",
+          style: {
+            version: 8,
+            sources: {
+              osm: {
+                type: "raster",
+                tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+                tileSize: 256,
+                attribution: "&copy; OpenStreetMap contributors",
+              },
+            },
+            layers: [
+              {
+                id: "osm-layer",
+                type: "raster",
+                source: "osm",
+                minzoom: 0,
+                maxzoom: 19,
+              },
+            ],
+          },
+          center: [-73.05, -50.95],
+          zoom: 11,
+        });
+
+        maplibreMap.addControl(
+          new maplibregl.NavigationControl({ showCompass: false }),
+          "top-right",
+        );
+
+        maplibreMap.on("load", renderizarCacheEnMapLibre);
+        setTimeout(renderizarCacheEnMapLibre, 400);
+      }
+
+      function inicializarMapa() {
+        const badgeEstado = document.getElementById("modo-estado-label");
+        if (badgeEstado) {
+          badgeEstado.textContent = DEMO_MODE ? "Demo Local" : "En Línea";
+        }
+
+        if (usandoMapLibre) {
+          if (maplibreMap) maplibreMap.resize();
+          if (mostrandoHitosEnMapa) dibujarHitosEnMapa();
+          inicializarConnectCCP();
+          cargarIncidentesMapaConAuth(false);
+          iniciarAutoActualizacion();
+          return;
+        }
+
+        if (typeof L === "undefined") {
+          activarFallbackMapLibre("Leaflet no definido");
+          inicializarConnectCCP();
+          cargarIncidentesMapaConAuth(false);
+          iniciarAutoActualizacion();
+          return;
+        }
+
+        try {
+          if (!map) {
+            map = L.map("map", { zoomControl: false }).setView(
+              [-50.95, -73.05],
+              11,
+            );
+
+            L.control.zoom({ position: "topright" }).addTo(map);
+
+            const tileLayer = L.tileLayer(
+              "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+              {
+                maxZoom: 19,
+                attribution: "&copy; OpenStreetMap contributors",
+              },
+            );
+
+            tileLayer.on("tileerror", () => {
+              fallosTilesLeaflet += 1;
+              if (fallosTilesLeaflet >= 4 && !usandoMapLibre) {
+                activarFallbackMapLibre("Fallo de tiles en Leaflet");
+              }
+            });
+
+            tileLayer.on("tileload", () => {
+              fallosTilesLeaflet = 0;
+            });
+
+            tileLayer.addTo(map);
+            markersLayer = L.layerGroup().addTo(map);
+            hitosLayerLeaflet = L.layerGroup().addTo(map);
+          } else {
+            map.invalidateSize();
+          }
+
+          if (mostrandoHitosEnMapa) {
+            dibujarHitosEnMapa();
+          }
+        } catch (err) {
+          console.error("Error inicializando Leaflet:", err);
+          activarFallbackMapLibre("Excepción al crear mapa Leaflet");
+        }
+
+        inicializarConnectCCP();
+        cargarIncidentesMapaConAuth(false);
+        iniciarAutoActualizacion();
+      }
+
+      function inicializarConnectCCP() {
+        if (DEMO_MODE || ccpInicializado) return;
+
+        const container = document.getElementById("ccp-container");
+        const statusBadge = document.getElementById("ccp-agent-status");
+
+        if (!container || typeof connect === "undefined") return;
+
+        try {
+          container.innerHTML = "";
+          connect.core.initCCP(container, {
+            ccpUrl: CONNECT_CCP_URL,
+            loginUrl: CONNECT_CCP_URL,
+            loginPopup: true,
+            loginPopupAutoClose: true,
+            region: CONNECT_REGION,
+            softphone: {
+              allowFramedSoftphone: true,
+              disableRingtone: false,
+            },
+          });
+
+          ccpInicializado = true;
+
+          connect.agent(function (agent) {
+            const actualizarBadgeEstado = (stateName) => {
+              const nombre = (stateName || "").toLowerCase();
+              statusBadge.textContent = stateName || "Conectado";
+              statusBadge.className = "ccp-status-badge";
+
+              if (
+                nombre.includes("available") ||
+                nombre.includes("disponible")
+              ) {
+                statusBadge.classList.add("available");
+              } else if (nombre.includes("busy") || nombre.includes("call")) {
+                statusBadge.classList.add("busy");
+              } else {
+                statusBadge.classList.add("offline");
+              }
+            };
+
+            actualizarBadgeEstado(agent.getState().name);
+            agent.onStateChange(function (event) {
+              actualizarBadgeEstado(event.newState);
+            });
+          });
+
+          connect.contact(function (contact) {
+            contact.onConnecting(function (c) {
+              const endpoint = c.getInitialConnection().getEndpoint();
+              const telefonoLlamante =
+                (endpoint && endpoint.phoneNumber) || "";
+              abrirDockTelefono();
+              vincularLlamadaConMapa(telefonoLlamante);
+            });
+
+            contact.onEnded(function () {
+              const banner = document.getElementById("ccp-caller-banner");
+              if (banner) banner.style.display = "none";
+              document
+                .querySelectorAll(".alert-card.llamada-activa")
+                .forEach((el) => el.classList.remove("llamada-activa"));
+            });
+          });
+        } catch (error) {
+          console.error("Error inicializando CCP:", error);
+          if (statusBadge) statusBadge.textContent = "Error CCP";
+        }
+      }
+
+      function vincularLlamadaConMapa(telefono) {
+        const banner = document.getElementById("ccp-caller-banner");
+        if (!banner || !telefono) return;
+
+        const telNormalizado = telefono.replace(/\s+/g, "");
+        const coincidencia = incidentesCache.find(
+          (inc) =>
+            (inc.RemitenteID || "").replace(/\s+/g, "") === telNormalizado,
+        );
+
+        banner.style.display = "block";
+
+        if (coincidencia) {
+          cambiarPestanaPanel("reportes");
+          const nombre =
+            coincidencia.NombreExcursionista || coincidencia.RemitenteID;
+          const ubicacion =
+            coincidencia.HitoNombre ||
+            coincidencia.Hito ||
+            coincidencia.Sendero ||
+            "En ruta";
+
+          banner.innerHTML = `
+            📲 <strong>Llamada vinculada:</strong> ${nombre} (${telefono})<br>
+            <span>📍 Último registro: <b>${ubicacion}</b> — ${coincidencia.Estado}</span>
+          `;
+
+          if (
+            !esRegistroCheckIn(coincidencia) &&
+            coincidencia.lat &&
+            coincidencia.lng &&
+            (map || maplibreMap)
+          ) {
+            centrarEnMapa(coincidencia.lat, coincidencia.lng);
+          }
+
+          const tarjeta = document.getElementById(
+            `tarjeta-${coincidencia.Timestamp}`,
+          );
+          if (tarjeta) {
+            tarjeta.classList.add("llamada-activa");
+            tarjeta.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        } else {
+          banner.innerHTML = `
+            📲 <strong>Llamada entrante:</strong> ${telefono}<br>
+            <span>Sin registro previo asociado a este número.</span>
+          `;
+        }
+      }
+
+      function iniciarAutoActualizacion() {
+        if (pollingInterval) clearInterval(pollingInterval);
+        if (DEMO_MODE) return;
+
+        pollingInterval = setInterval(() => {
+          const token = sessionStorage.getItem("jwtToken");
+          const dashboardVisible =
+            window.getComputedStyle(dashboardEl).display !== "none";
+
+          if (token && dashboardVisible && !document.hidden) {
+            cargarIncidentesMapaConAuth(true);
+          }
+        }, 12000);
+      }
+
+      const dashboardEl = document.getElementById("dashboard");
+      const observer = new MutationObserver(() => {
+        if (window.getComputedStyle(dashboardEl).display !== "none") {
+          setTimeout(inicializarMapa, 150);
+        } else if (pollingInterval) {
+          clearInterval(pollingInterval);
+          pollingInterval = null;
+          ultimaFirmaIncidentes = "";
+          document.title = "SafeRoutes - Centro de Operaciones";
+        }
+      });
+      observer.observe(dashboardEl, {
+        attributes: true,
+        attributeFilter: ["style"],
+      });
+
+      function obtenerEstiloSeveridad(inc) {
+        if (esRegistroCheckIn(inc)) {
+          const vencido = (inc.Estado || "").toUpperCase() === "ALERTA_RETRASO";
+          return vencido
+            ? { clase: "medio", color: "#eab308", icono: "⏳" }
+            : { clase: "bajo", color: "#10b981", icono: "🟢" };
+        }
+
+        if (esNotificacionInformativa(inc)) {
+          return { clase: "bajo", color: "#10b981", icono: "ℹ️" };
+        }
+
+        const risk = (inc.RiskScore || "").toUpperCase();
+        const estado = (inc.Estado || "").toUpperCase();
+
+        if (risk.includes("CRITICO") || risk.includes("ROJA")) {
+          return { clase: "critico", color: "#e11d48", icono: "🚨" };
+        }
+        if (
+          risk.includes("MEDIO") ||
+          risk.includes("MODERADO") ||
+          risk.includes("PRECAUCION") ||
+          estado === "ALERTA_RETRASO"
+        ) {
+          return { clase: "medio", color: "#eab308", icono: "⚡" };
+        }
+        return { clase: "bajo", color: "#10b981", icono: "🟢" };
+      }
+
+      function crearIconoMarcador(color) {
+        return L.divIcon({
+          className: "custom-pin",
+          html: `<div style="background-color: ${color}; width: 18px; height: 18px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.45);"></div>`,
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
+        });
+      }
+
+      async function cargarIncidentesMapaConAuth(silencioso = false) {
+        const contenedor = document.getElementById("lista-reportes");
+        const badgeContador = document.getElementById("tab-reportes-count");
+
+        if (!silencioso) {
+          contenedor.innerHTML =
+            '<p style="color: var(--text-muted); font-size: 13px;">⏳ Cargando incidentes...</p>';
+        }
+
+        try {
+          let incidentes = [];
+
+          if (DEMO_MODE) {
+            incidentes = [...(window.demoIncidentesState || [])];
+          } else {
+            const token = sessionStorage.getItem("jwtToken") || "";
+            const response = await fetch(MAP_API_ENDPOINT, {
+              method: "GET",
+              headers: {
+                Authorization: token,
+                "Content-Type": "application/json",
+              },
+            });
+
+            if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+            const data = await response.json();
+            incidentes = data.incidentes_activos || [];
+          }
+
+          incidentesCache = incidentes;
+
+          if (badgeContador) {
+            badgeContador.textContent = `(${incidentes.length})`;
+          }
+
+          incidentes.sort(
+            (a, b) =>
+              (parseInt(b.Timestamp, 10) || 0) -
+              (parseInt(a.Timestamp, 10) || 0),
+          );
+
+          const criticosActuales = incidentes.filter((i) => {
+            if (esRegistroCheckIn(i) || esNotificacionInformativa(i))
+              return false;
+            return (
+              i.Estado === "EMERGENCIA" ||
+              (i.RiskScore || "").toUpperCase().includes("CRITICO")
+            );
+          }).length;
+
+          document.title =
+            criticosActuales > 0
+              ? `🚨 (${criticosActuales}) SafeRoutes - Centro de Operaciones`
+              : "SafeRoutes - Centro de Operaciones";
+
+          contenedor.innerHTML = "";
+          limpiarMarcadoresMapa();
+
+          if (incidentes.length === 0) {
+            contenedor.innerHTML = `
+              <div style="text-align: center; padding: 24px 12px; color: var(--text-muted); background: #f8fafc; border-radius: 8px; border: 1px dashed var(--border-color);">
+                <div style="font-size: 24px; margin-bottom: 6px;">✅</div>
+                <div style="font-size: 13px; font-weight: 500;">Sin incidentes activos en ruta</div>
+              </div>`;
+            return;
+          }
+
+          const asignacionesGuardadas = JSON.parse(
+            localStorage.getItem("saferoutes_asignaciones") || "{}",
+          );
+          const listaRescatistas =
+            typeof RESCATISTAS !== "undefined"
+              ? RESCATISTAS
+              : [
+                  "Unidad Alfa - Guardaparques Norte",
+                  "Unidad Bravo - Rescate Alta Montaña",
+                  "Unidad Charlie - Paramédico Sendero",
+                ];
+
+          incidentes.forEach((inc, index) => {
+            const esCheckIn = esRegistroCheckIn(inc);
+            const esNotif = esNotificacionInformativa(inc);
+            const severidad = obtenerEstiloSeveridad(inc);
+            const lat = inc.lat || -50.95;
+            const lng = inc.lng || -73.05;
+            const idUnico = inc.Timestamp || `inc-${index}`;
+
+            const tituloUbicacion = `${inc.Hito || "Desconocido"}${inc.HitoNombre ? ` — ${inc.HitoNombre}` : ""}`;
+            const estadoVisual = esCheckIn
+              ? inc.Estado === "ALERTA_RETRASO"
+                ? "RETRASO CHECK-OUT"
+                : "CHECK-IN"
+              : esNotif
+                ? "NOTIFICACIÓN"
+                : inc.Estado || "EN_RUTA";
+
+            const riesgoVisual = esCheckIn
+              ? inc.Estado === "ALERTA_RETRASO"
+                ? "MODERADO - SIN CHECK-OUT"
+                : "INFORMATIVO - CHECK-IN"
+              : esNotif
+                ? "BAJO - INFORMATIVO"
+                : inc.RiskScore || "INFORMATIVO";
+
+            const fechaTexto = inc.Timestamp
+              ? new Date(parseInt(inc.Timestamp, 10) * 1000).toLocaleString(
+                  "es-CL",
+                  { dateStyle: "short", timeStyle: "short" },
+                )
+              : "Sin fecha";
+
+            const claveAlerta = `${inc.RemitenteID}_${idUnico}`;
+            const rescatistaActual =
+              inc.Rescatista || asignacionesGuardadas[claveAlerta] || "";
+
+            const card = document.createElement("div");
+            card.className = `alert-card ${severidad.clase}`;
+            card.id = `tarjeta-${idUnico}`;
+
+            const esBajoInformativo = severidad.clase === "bajo" || esCheckIn;
+
+            card.innerHTML = `
+              <div class="card-top-row">
+                <span class="badge ${severidad.clase}">${estadoVisual}</span>
+                <span class="risk-tag">${riesgoVisual}</span>
+              </div>
+              
+              <div class="hito-title">
+                <span>${esCheckIn ? "🪪" : "📍"} ${tituloUbicacion}</span>
+              </div>
+              
+              <div class="incident-details">
+                <div><strong>Remitente:</strong> ${inc.RemitenteID}</div>
+                ${inc.NombreExcursionista ? `<div style="margin-top: 4px;"><strong>Excursionista:</strong> ${inc.NombreExcursionista}</div>` : ""}
+                <div style="margin-top: 4px;"><strong>Reporte:</strong> ${inc.MensajeOriginal || inc.Mensaje || "Sin mensaje"}</div>
+                ${inc.Elevacion ? `<div style="margin-top: 4px; font-size: 12px; color: var(--primary);"><strong>⛰️ Elevación:</strong> ${inc.Elevacion} m s. n. m.</div>` : ""}
+                <div style="margin-top: 6px; font-size: 11px; color: var(--text-muted);">🕒 ${fechaTexto}</div>
+              </div>
+             
+              ${
+                esBajoInformativo
+                  ? `<div class="assigned-badge" style="color: var(--text-muted);">${esCheckIn ? "🪪 Registro de entrada" : "ℹ️ Notificación informativa — no requiere rescate"}</div>`
+                  : `
+                      <div class="assigned-badge">
+                        ${rescatistaActual ? `🚑 Asignado a: <strong>${rescatistaActual}</strong>` : "⏳ Sin rescatista asignado"}
+                      </div>
+                      <div class="assign-row">
+                        <select id="select-rescatista-${claveAlerta}">
+                          <option value="">Seleccionar rescatista...</option>
+                          ${listaRescatistas.map((r) => `<option value="${r}" ${rescatistaActual === r ? "selected" : ""}>${r}</option>`).join("")}
+                        </select>
+                        <button class="btn-asignar" onclick="asignarRescatista('${inc.RemitenteID}', '${idUnico}')">Asignar</button>
+                      </div>
+                    `
+              }
+
+              <div class="card-actions">
+                ${
+                  esCheckIn
+                    ? ""
+                    : `<button class="btn-mapa-incidente" onclick="centrarEnMapa(${lat}, ${lng})" title="Centrar mapa en este incidente">
+                        📍 Mapa
+                      </button>`
+                }
+                <button class="btn-clima-incidente" onclick="consultarClimaIncidente('${idUnico}', ${lat}, ${lng})">
+                  🌤️ Clima
+                </button>
+                <button class="btn-resolver" onclick="marcarResueltoSafe('${inc.RemitenteID}', '${idUnico}')">
+                  ✔ Resolver
+                </button>
+              </div>
+
+              <div id="weather-${idUnico}" class="incident-weather">
+                Cargando clima...
+              </div>
+            `;
+            contenedor.appendChild(card);
+
+            if (!esCheckIn) {
+              const popupHtml = construirPopupHtml(
+                inc,
+                severidad,
+                tituloUbicacion,
+                idUnico,
+                estadoVisual,
+                riesgoVisual,
+              );
+
+              agregarMarcadorEnMapa({
+                lat,
+                lng,
+                color: severidad.color,
+                popupHtml,
+              });
+            }
+          });
+        } catch (error) {
+          console.error("Error al cargar incidentes:", error);
+          if (!silencioso) {
+            contenedor.innerHTML =
+              '<p style="color: var(--danger); font-size: 13px; font-weight: 500;">❌ No se pudieron cargar los incidentes.</p>';
+          }
+        }
+      }
+
+      function centrarEnMapa(lat, lng) {
+        if (usandoMapLibre && maplibreMap) {
+          maplibreMap.flyTo({
+            center: [lng, lat],
+            zoom: 14,
+            duration: 1200,
+          });
+          return;
+        }
+        if (map) {
+          map.flyTo([lat, lng], 14, { duration: 1.2 });
+        }
+      }
+
+      function irAReporteDesdeMapa(idUnico) {
+        cambiarPestanaPanel("reportes");
+        const tarjeta = document.getElementById(`tarjeta-${idUnico}`);
+        if (!tarjeta) return;
+
+        tarjeta.scrollIntoView({ behavior: "smooth", block: "center" });
+        tarjeta.classList.add("llamada-activa");
+        tarjeta.style.boxShadow = "0 0 0 3px #2563eb";
+
+        setTimeout(() => {
+          tarjeta.style.boxShadow = "";
+          tarjeta.classList.remove("llamada-activa");
+        }, 2200);
+      }
+
+      function limpiarMarcadoresMapa() {
+        if (usandoMapLibre) {
+          maplibreMarkers.forEach((m) => m.remove());
+          maplibreMarkers = [];
+          return;
+        }
+        if (markersLayer) {
+          markersLayer.clearLayers();
+        }
+      }
+
+      function agregarMarcadorEnMapa({ lat, lng, color, popupHtml }) {
+        if (usandoMapLibre && maplibreMap && typeof maplibregl !== "undefined") {
+          const el = document.createElement("div");
+          el.style.cssText = `box-sizing:border-box;flex-shrink:0;background-color:${color};width:18px;height:18px;border-radius:50%;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.45);cursor:pointer;`;
+
+          const popup = new maplibregl.Popup({ offset: 12 }).setHTML(popupHtml);
+          const marker = new maplibregl.Marker({ element: el })
+            .setLngLat([lng, lat])
+            .setPopup(popup)
+            .addTo(maplibreMap);
+
+          maplibreMarkers.push(marker);
+          return;
+        }
+
+        if (markersLayer && typeof L !== "undefined") {
+          const marker = L.marker([lat, lng], {
+            icon: crearIconoMarcador(color),
+          }).bindPopup(popupHtml);
+          markersLayer.addLayer(marker);
+        }
+      }
+
+      async function consultarClimaIncidente(id, lat, lng) {
+        const box = document.getElementById(`weather-${id}`);
+        box.style.display = "block";
+        box.innerHTML = "⏳ Consultando estación meteorológica...";
+
+        try {
+          const response = await fetch(
+            `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m`,
+          );
+          const data = await response.json();
+          const current = data.current;
+
+          box.innerHTML = `
+            <strong>🌡️ Temp:</strong> ${current.temperature_2m} °C &nbsp;|&nbsp; 
+            <strong>💧 Humedad:</strong> ${current.relative_humidity_2m}%<br>
+            <strong>🌧️ Lluvia:</strong> ${current.precipitation} mm &nbsp;|&nbsp; 
+            <strong>💨 Viento:</strong> ${current.wind_speed_10m} km/h
+          `;
+        } catch (error) {
+          box.innerHTML =
+            "<strong>🌡️ Temp:</strong> 6.4 °C &nbsp;|&nbsp; <strong>💨 Viento:</strong> 24 km/h (dato demo)";
+        }
+      }
+
+      async function marcarResueltoSafe(remitenteId, timestamp) {
+        if (!confirm(`¿Marcar como resuelto el incidente de ${remitenteId}?`))
+          return;
+
+        const tarjeta = document.getElementById(`tarjeta-${timestamp}`);
+        if (tarjeta) {
+          tarjeta.style.opacity = "0.4";
+          tarjeta.style.pointerEvents = "none";
+        }
+
+        if (typeof marcarResuelto === "function") {
+          await marcarResuelto(remitenteId, timestamp);
+        }
+      }
+
+      // =========================================================================
+      // MÓDULO DE CLIMA POR ZONAS
+      // =========================================================================
+      function normalizarHitosCatalogo(hitosRaw) {
+        return (hitosRaw || [])
+          .map((h) => ({
+            id: h.HitoID || h.Hito || h.hito || "",
+            nombre: h.Nombre || h.nombre || "Zona sin nombre",
+            trailId: h.TrailID || h.Sendero || "SIN-SENDERO",
+            elevacion: h.Elevacion ?? null,
+            riesgoBase: h.RiesgoBase ?? null,
+            lat: parseFloat(h.Latitud ?? h.latitud ?? h.lat),
+            lng: parseFloat(h.Longitud ?? h.longitud ?? h.lng),
+          }))
+          .filter((h) => h.id && !Number.isNaN(h.lat) && !Number.isNaN(h.lng))
+          .sort((a, b) => a.id.localeCompare(b.id, "es", { numeric: true }));
+      }
+
+      function inicializarModuloClimaZonas(hitos) {
+        const hitosValidos = normalizarHitosCatalogo(hitos);
+        const btnToggle = document.getElementById("btn-toggle-hitos-mapa");
+        if (btnToggle) {
+          btnToggle.textContent = `🏔️ Hitos (${hitosValidos.length})`;
+        }
+
+        const selectFiltro = document.getElementById("filtro-sendero-clima");
+        if (selectFiltro && hitosValidos.length > 0) {
+          const etiquetas = {
+            "TDP-BASE-TORRES": "Sendero Base Torres",
+            "TDP-CIRCUITO-O-PASO": "Circuito O / Paso",
+          };
+          const senderosUnicos = [
+            ...new Set(hitosValidos.map((h) => h.trailId)),
+          ];
+          selectFiltro.innerHTML = `<option value="TODOS">Todos los senderos (${hitosValidos.length} zonas)</option>`;
+          senderosUnicos.forEach((s) => {
+            const opt = document.createElement("option");
+            opt.value = s;
+            opt.textContent = etiquetas[s] || s;
+            selectFiltro.appendChild(opt);
+          });
+        }
+
+        cargarClimaTodasLasZonas(true);
+      }
+
+      function interpretarCodigoClimaWMO(code) {
+        if (code === 0) return { texto: "Despejado", icono: "☀️" };
+        if (code >= 1 && code <= 3)
+          return { texto: "Nubosidad parcial", icono: "⛅" };
+        if (code === 45 || code === 48)
+          return { texto: "Niebla / Visibilidad baja", icono: "🌫️" };
+        if (code >= 51 && code <= 67)
+          return { texto: "Llovizna / Lluvia", icono: "🌧️" };
+        if (code >= 71 && code <= 77)
+          return { texto: "Nieve / Aguanieve", icono: "❄️" };
+        if (code >= 80 && code <= 82)
+          return { texto: "Chubascos", icono: "🌦️" };
+        if (code >= 85 && code <= 86)
+          return { texto: "Nieve intensa", icono: "🌨️" };
+        if (code >= 95)
+          return { texto: "Tormenta eléctrica", icono: "⛈️" };
+        return { texto: "Variable", icono: "🌤️" };
+      }
+
+      function evaluarSeveridadClimatica(clima) {
+        const viento = Number(clima.wind_speed_10m || 0);
+        const rachas = Number(clima.wind_gusts_10m || 0);
+        const lluvia = Number(clima.precipitation || 0);
+        const temp = Number(clima.temperature_2m ?? 10);
+
+        if (rachas >= 70 || viento >= 50 || lluvia >= 5 || temp <= -5) {
+          return { clase: "critico", etiqueta: "ALERTA CLIMA" };
+        }
+        if (rachas >= 45 || viento >= 30 || lluvia > 0 || temp <= 0) {
+          return { clase: "medio", etiqueta: "PRECAUCIÓN" };
+        }
+        return { clase: "bajo", etiqueta: "ESTABLE" };
+      }
+
+      async function cargarClimaTodasLasZonas(forzar = false) {
+        const contenedor = document.getElementById("lista-clima-zonas");
+        if (!contenedor) return;
+
+        const hitosConCoords = normalizarHitosCatalogo(
+          window.catalogoHitosCache,
+        );
+
+        if (hitosConCoords.length === 0) {
+          contenedor.innerHTML =
+            '<p style="color: var(--text-muted); font-size: 13px;">No hay hitos registrados.</p>';
+          return;
+        }
+
+        if (!forzar && Object.keys(climaZonasCache).length > 0) {
+          renderizarTarjetasClimaZonas(hitosConCoords);
+          return;
+        }
+
+        contenedor.innerHTML =
+          '<p style="color: var(--text-muted); font-size: 13px;">⏳ Consultando meteorología...</p>';
+
+        try {
+          const lats = hitosConCoords.map((h) => h.lat).join(",");
+          const lngs = hitosConCoords.map((h) => h.lng).join(",");
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lngs}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,weather_code&timezone=America%2FSantiago`;
+
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+          const data = await resp.json();
+          const resultados = Array.isArray(data) ? data : [data];
+
+          hitosConCoords.forEach((hito, idx) => {
+            if (resultados[idx] && resultados[idx].current) {
+              climaZonasCache[hito.id] = resultados[idx].current;
+            }
+          });
+        } catch (err) {
+          hitosConCoords.forEach((hito, idx) => {
+            climaZonasCache[hito.id] = {
+              temperature_2m: (8 - idx * 1.5).toFixed(1),
+              relative_humidity_2m: 68,
+              precipitation: idx === 2 ? 1.2 : 0,
+              wind_speed_10m: 22 + idx * 7,
+              wind_gusts_10m: 34 + idx * 9,
+              weather_code: idx === 2 ? 51 : 2,
+            };
+          });
+        }
+
+        renderizarTarjetasClimaZonas(hitosConCoords);
+        if (mostrandoHitosEnMapa) {
+          dibujarHitosEnMapa();
+        }
+      }
+
+      function filtrarTarjetasClima() {
+        const hitosConCoords = normalizarHitosCatalogo(
+          window.catalogoHitosCache,
+        );
+        renderizarTarjetasClimaZonas(hitosConCoords);
+      }
+
+      function renderizarTarjetasClimaZonas(hitosConCoords) {
+        const contenedor = document.getElementById("lista-clima-zonas");
+        if (!contenedor) return;
+
+        const filtro =
+          document.getElementById("filtro-sendero-clima")?.value || "TODOS";
+
+        const filtrados =
+          filtro === "TODOS"
+            ? hitosConCoords
+            : hitosConCoords.filter((h) => h.trailId === filtro);
+
+        contenedor.innerHTML = filtrados
+          .map((hito) => {
+            const clima = climaZonasCache[hito.id];
+            if (!clima) return "";
+
+            const condicion = interpretarCodigoClimaWMO(clima.weather_code);
+            const sev = evaluarSeveridadClimatica(clima);
+
+            return `
+              <div class="alert-card ${sev.clase}" style="padding: 13px;">
+                <div class="card-top-row">
+                  <span class="badge ${sev.clase}">${sev.etiqueta}</span>
+                  <span class="risk-tag">${hito.trailId}</span>
+                </div>
+
+                <div class="hito-title">
+                  <span>${condicion.icono} ${hito.id} — ${hito.nombre}</span>
+                </div>
+
+                <div class="weather-meta-pills">
+                  ${hito.elevacion !== null ? `<span>⛰️ ${hito.elevacion} m</span>` : ""}
+                  ${hito.riesgoBase !== null ? `<span>⚠️ Riesgo base: ${hito.riesgoBase}/10</span>` : ""}
+                </div>
+
+                <div class="weather-grid-metrics">
+                  <div class="weather-metric-item">
+                    <span class="metric-label">Temp.</span>
+                    <strong>${clima.temperature_2m} °C</strong>
+                  </div>
+                  <div class="weather-metric-item">
+                    <span class="metric-label">Viento / Rachas</span>
+                    <strong>${clima.wind_speed_10m} / ${clima.wind_gusts_10m ?? "-"} km/h</strong>
+                  </div>
+                  <div class="weather-metric-item">
+                    <span class="metric-label">Precipitación</span>
+                    <strong>${clima.precipitation} mm</strong>
+                  </div>
+                  <div class="weather-metric-item">
+                    <span class="metric-label">Condición</span>
+                    <strong>${condicion.texto}</strong>
+                  </div>
+                </div>
+
+                <div class="card-actions" style="grid-template-columns: 1fr;">
+                  <button
+                    type="button"
+                    class="btn-mapa-incidente"
+                    onclick="enfocarHitoConClima('${hito.id}', ${hito.lat}, ${hito.lng})"
+                  >
+                    📍 Ubicar zona en el mapa
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function toggleHitosEnMapa() {
+        mostrandoHitosEnMapa = !mostrandoHitosEnMapa;
+        const btn = document.getElementById("btn-toggle-hitos-mapa");
+        if (btn) btn.classList.toggle("active", mostrandoHitosEnMapa);
+
+        if (mostrandoHitosEnMapa) {
+          dibujarHitosEnMapa();
+        } else {
+          limpiarHitosEnMapa();
+        }
+      }
+
+      function enfocarHitoConClima(hitoId, lat, lng) {
+        if (!mostrandoHitosEnMapa) {
+          mostrandoHitosEnMapa = true;
+          const btn = document.getElementById("btn-toggle-hitos-mapa");
+          if (btn) btn.classList.add("active");
+          dibujarHitosEnMapa();
+        }
+        centrarEnMapa(lat, lng);
+      }
+
+      function limpiarHitosEnMapa() {
+        if (hitosLayerLeaflet) {
+          hitosLayerLeaflet.clearLayers();
+        }
+        hitosMarkersMapLibre.forEach((m) => m.remove());
+        hitosMarkersMapLibre = [];
+      }
+
+      function dibujarHitosEnMapa() {
+        limpiarHitosEnMapa();
+        const hitos = normalizarHitosCatalogo(window.catalogoHitosCache);
+
+        hitos.forEach((h) => {
+          const clima = climaZonasCache[h.id];
+          const cond = clima
+            ? interpretarCodigoClimaWMO(clima.weather_code)
+            : null;
+
+          const popupHtml = `
+            <div style="font-family: 'Inter', sans-serif; font-size: 12.5px; line-height: 1.5; min-width: 195px;">
+              <strong style="color: #1b4332; font-size: 13.5px;">🏔️ ${h.id} — ${h.nombre}</strong><br>
+              <b>Elevación:</b> ${h.elevacion ?? "-"} m &nbsp;|&nbsp; <b>Riesgo:</b> ${h.riesgoBase ?? "-"}/10<br>
+              ${
+                clima
+                  ? `<div style="margin-top: 6px; padding: 6px 8px; background: #f0fdf4; border-radius: 6px; border: 1px solid #bbf7d0;">
+                      ${cond.icono} <b>${cond.texto}</b><br>
+                      🌡️ ${clima.temperature_2m} °C &nbsp;|&nbsp; 💨 ${clima.wind_speed_10m} km/h<br>
+                      🌧️ ${clima.precipitation} mm &nbsp;|&nbsp; 💧 ${clima.relative_humidity_2m}%
+                    </div>`
+                  : `<span style="color: #64748b;">Clima aún no cargado</span>`
+              }
+            </div>
+          `;
+
+          if (usandoMapLibre && maplibreMap && typeof maplibregl !== "undefined") {
+            const el = document.createElement("div");
+            el.textContent = "▲";
+            el.style.cssText =
+              "width: 22px; height: 22px; border-radius: 6px; background: #0f291e; color: #ffffff; font-size: 10px; display: flex; align-items: center; justify-content: center; border: 2px solid #ffffff; box-shadow: 0 2px 5px rgba(0,0,0,0.4); cursor: pointer;";
+
+            const marker = new maplibregl.Marker({ element: el })
+              .setLngLat([h.lng, h.lat])
+              .setPopup(new maplibregl.Popup({ offset: 12 }).setHTML(popupHtml))
+              .addTo(maplibreMap);
+
+            hitosMarkersMapLibre.push(marker);
+          } else if (map && typeof L !== "undefined") {
+            if (!hitosLayerLeaflet) {
+              hitosLayerLeaflet = L.layerGroup().addTo(map);
+            }
+            const icon = L.divIcon({
+              className: "hito-base-pin",
+              html: `<div style="width: 22px; height: 22px; border-radius: 6px; background: #0f291e; color: #ffffff; font-size: 10px; display: flex; align-items: center; justify-content: center; border: 2px solid #ffffff; box-shadow: 0 2px 5px rgba(0,0,0,0.4);">▲</div>`,
+              iconSize: [22, 22],
+              iconAnchor: [11, 11],
+            });
+            L.marker([h.lat, h.lng], { icon })
+              .bindPopup(popupHtml)
+              .addTo(hitosLayerLeaflet);
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
