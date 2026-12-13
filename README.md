@@ -55,4 +55,3 @@ Proyecto desarrollado en equipo por:
 Queremos expresar nuestra gratitud a **Morris & Opazo** y al programa **AWS re/Start** por la formación, la exigencia técnica y el espacio de crecimiento brindado durante este proceso. Agradecemos de manera especial a **Roberto Landa**, quien tuvo la iniciativa de generar esta instancia y llevar adelante su organización, brindandonos la oportunidad de participar.
 
 Más allá del resultado, esta experiencia nos dejó aprendizajes clave en diseño de arquitecturas en la nube, pensamiento *serverless* y *FinOps*, manejo de casos borde en terreno y comunicación clara de soluciones técnicas. Agradecemos también al jurado, evaluadores y a **todos los compañeros que compitieron**, que con su participación y propuestas interesantes hicieron que el proceso fuera enriquecedor y motivador para toda la cohorte.
-ALo
