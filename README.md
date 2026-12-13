@@ -25,9 +25,7 @@ Este repositorio contiene únicamente la capa de presentación (`index.html`, `a
 ---
 ## Video de Presentación
 
-Revisa la demostración del panel en funcionamiento (acelerada a 1.5x):
-
-[Ver demo en video (`assets/video_demo_rapido.mp4`)](assets/video_demo_rapido.mp4)
+Revisa la demostración del panel en funcionamiento: [Demo en Youtube](https://www.youtube.com/watch?v=k05-bPG3dUk&t=1s)
 
 ---
 ## Cómo Probar la Demo Localmente
